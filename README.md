@@ -1,4 +1,4 @@
-# ADS_4_RB_2026
+# Aalisis Data Statistik_Kelompok 4_RB_2026
 Tugas Besar ADS Kelompok 4 Kelas RB 2026
 
 # Identifikasi Komponen Evaluasi Determinan Nilai Akhir Mahasiswa ADS
