@@ -1,0 +1,316 @@
+---
+title: "tubes"
+author: "Kelompok 4 RB"
+date: "2026-12-07"
+output: html_document
+---
+
+## 
+
+```{r}
+library(readr)
+library(readxl)
+library(dplyr)
+library(tidyr)
+library(lmtest)
+library(ggplot2)
+library(tibble)
+library(gridExtra)
+library(grid)
+
+df_raw <- read_csv("C:/Users/USER/Downloads/Dataset Tugas Besar ADS - Nilai ADS Lengkap.csv")
+
+df_clean <- df_raw %>%
+  select(-NIM, -Nama) %>%
+  rename(
+    Praktik = `Observasi (Praktik)`,
+    Presentasi = `Unjuk Kerja (Presentasi)`,
+    Tes_Lisan = `Tes Lisan (Tugas Kelompok)`,
+    Tugas_Individu = `Tugas Individu`,
+    UTS = `Tes Tulis (UTS)`,
+    UAS = `Tes Tulis (UAS)`,
+    Quiz = `Partisipasi (Quiz)`,
+    Laporan_Proyek = `Laporan Hasil Proyek`,
+    Nilai_Akhir = `Nilai Akhir`
+  )
+
+vars_4 <- c("Praktik", "Tes_Lisan", "Laporan_Proyek", "Presentasi")
+```
+
+```{r}
+# 2. Statistika Deskriptif 
+stat_deskriptif_4 <- df_clean %>%
+  select(all_of(vars_4), Nilai_Akhir) %>%
+  pivot_longer(cols = everything(), names_to = "Variabel", values_to = "Nilai") %>%
+  mutate(
+    Variabel = factor(
+      Variabel,
+      levels = c("Praktik", "Tes_Lisan", "Laporan_Proyek", "Presentasi", "Nilai_Akhir"),
+      labels = c("Praktik", "Tes Lisan", "Laporan Proyek", "Presentasi", "Nilai Akhir")
+    )
+  ) %>%
+  group_by(Variabel) %>%
+  summarise(
+    n       = n(),
+    Mean    = round(mean(Nilai, na.rm = TRUE), 3),
+    Median  = round(median(Nilai, na.rm = TRUE), 3),
+    Min     = round(min(Nilai, na.rm = TRUE), 3),
+    Max     = round(max(Nilai, na.rm = TRUE), 3),
+    Varians = round(var(Nilai, na.rm = TRUE), 3),
+    .groups = "drop"
+  )
+
+print(as.data.frame(stat_deskriptif_4))
+
+tema_tabel <- ttheme_minimal(
+  core = list(
+    fg_params = list(fontsize = 11, col = "#1f2937"),
+    bg_params = list(fill = c("#ffffff", "#f1f5f9"), col = "#cbd5e1", lwd = 0.8),
+    padding   = unit(c(10, 7), "mm")
+  ),
+  colhead = list(
+    fg_params = list(fontsize = 11.5, fontface = "bold", col = "white"),
+    bg_params = list(fill = "#ffa500", col = "#ffa500"),
+    padding   = unit(c(10, 8), "mm")
+  )
+)
+
+# Render & simpan gambar tabel statistika deskriptif
+tbl_desc_grob <- tableGrob(as.data.frame(stat_deskriptif_4), rows = NULL, theme = tema_tabel)
+title_desc <- textGrob(
+  "Tabel 1. Statistika Deskriptif Komponen Penilaian & Nilai Akhir (n = 125)",
+  gp = gpar(fontsize = 13, fontface = "bold", col = "#1e293b")
+)
+
+png("tabel_stat_deskriptif.png", width = 2200, height = 950, res = 300)
+grid.arrange(title_desc, tbl_desc_grob, ncol = 1, heights = c(0.18, 0.82))
+dev.off()
+```
+
+```{r}
+# 3. Regresi Linear Berganda, Uji Signifikansi (ANOVA & Uji t) & Simpan Tabel PNG
+model_4 <- lm(Nilai_Akhir ~ Praktik + Tes_Lisan + Laporan_Proyek + Presentasi, data = df_clean)
+sum_m4  <- summary(model_4)
+
+cat("\nRINGKASAN REGRESI LINEAR BERGANDA & UJI t\n")
+print(sum_m4)
+
+cat("\nTABEL ANOVA SEKUENSIAL (R)\n")
+print(anova(model_4))
+
+# ANOVA Regresi vs Residual keseluruhan
+y_obs  <- df_clean$Nilai_Akhir
+y_hat  <- fitted(model_4)
+ssr    <- sum((y_hat - mean(y_obs))^2)
+sse    <- sum(resid(model_4)^2)
+sst    <- sum((y_obs - mean(y_obs))^2)
+df_reg <- length(vars_4)
+df_res <- nrow(df_clean) - length(vars_4) - 1
+msr    <- ssr / df_reg
+mse    <- sse / df_res
+f_hit  <- msr / mse
+p_f    <- pf(f_hit, df_reg, df_res, lower.tail = FALSE)
+
+anova_overall_4 <- data.frame(
+  Sumber_Keragaman = c("Regresi", "Residual", "Total"),
+  db               = c(df_reg, df_res, df_reg + df_res),
+  JK               = round(c(ssr, sse, sst), 4),
+  KT               = round(c(msr, mse, NA), 4),
+  F_hitung         = c(round(f_hit, 4), NA, NA),
+  p_value          = c(format.pval(p_f, digits = 3, eps = 0.001), NA, NA)
+)
+print(anova_overall_4)
+
+# Menyusun tabel ringkasan regresi untuk poster
+coef_mat <- coef(sum_m4)
+tabel_regresi_poster <- data.frame(
+  Variabel  = c("Intersep", "Praktik", "Tes Lisan", "Laporan Proyek", "Presentasi"),
+  Koefisien = round(coef_mat[, "Estimate"], 4),
+  Std_Error = round(coef_mat[, "Std. Error"], 4),
+  t_hitung  = round(coef_mat[, "t value"], 3),
+  p_value   = ifelse(coef_mat[, "Pr(>|t|)"] < 0.001,
+                     sprintf("%.2e", coef_mat[, "Pr(>|t|)"]),
+                     sprintf("%.4f", coef_mat[, "Pr(>|t|)"])),
+  Keputusan = ifelse(coef_mat[, "Pr(>|t|)"] < 0.05,
+                     "Signifikan (Tolak H0)",
+                     "Tidak Signifikan (Gagal Tolak H0)")
+)
+
+print(tabel_regresi_poster)
+
+# Render & simpan gambar tabel ringkasan regresi + ringkasan ANOVA & R2
+tbl_reg_grob <- tableGrob(tabel_regresi_poster, rows = NULL, theme = tema_tabel)
+title_reg <- textGrob(
+  "Tabel 2. Ringkasan Regresi Linear Berganda & Uji Signifikansi (α = 0,05)",
+  gp = gpar(fontsize = 13, fontface = "bold", col = "#1e293b")
+)
+footer_reg <- textGrob(
+  sprintf(
+    "Uji Serentak (ANOVA): F = %.3f (p = %.2e < 0,05 -> Signifikan)   |   R² = %.2f%%   |   Adjusted R² = %.2f%%",
+    f_hit, p_f, sum_m4$r.squared * 100, sum_m4$adj.r.squared * 100
+  ),
+  gp = gpar(fontsize = 10.5, fontface = "bold", col = "#2b5c8f")
+)
+
+png("tabel_ringkasan_regresi.png", width = 2600, height = 1100, res = 300)
+grid.arrange(title_reg, tbl_reg_grob, footer_reg, ncol = 1, heights = c(0.15, 0.70, 0.15))
+dev.off()
+
+```
+
+```{r}
+# 4. Uji Asumsi Residual
+res_4 <- resid(model_4)
+
+dw_4 <- dwtest(model_4, alternative = "two.sided")
+bp_4 <- bptest(model_4)
+sw_4 <- shapiro.test(res_4)
+
+asumsi_4 <- data.frame(
+  Asumsi = c("Independensi", "Identik (Homoskedastisitas)", "Distribusi Normal"),
+  Uji = c("Durbin-Watson", "Breusch-Pagan", "Shapiro-Wilk"),
+  Statistik = round(c(as.numeric(dw_4$statistic), as.numeric(bp_4$statistic), as.numeric(sw_4$statistic)), 4),
+  p_value = round(c(dw_4$p.value, bp_4$p.value, sw_4$p.value), 4),
+  Keputusan = c(
+    ifelse(dw_4$p.value > 0.05, "Tidak ada bukti autokorelasi", "Terdapat indikasi autokorelasi"),
+    ifelse(bp_4$p.value > 0.05, "Homoskedastisitas", "Heteroskedastisitas"),
+    ifelse(sw_4$p.value > 0.05, "Tidak menolak normalitas", "Tidak normal")
+  )
+)
+
+cat("\nREKAP UJI ASUMSI RESIDUAL\n")
+print(asumsi_4)
+```
+
+```{r}
+# 5a. Box Plot Gabungan (4 Variabel dalam 1 Grafik)
+df_box_all <- df_clean %>%
+  select(all_of(vars_4)) %>%
+  pivot_longer(
+    cols = everything(),
+    names_to = "Variabel",
+    values_to = "Skor"
+  ) %>%
+  mutate(
+    Variabel = factor(
+      Variabel,
+      levels = c("Praktik", "Tes_Lisan", "Laporan_Proyek", "Presentasi"),
+      labels = c("Praktik", "Tes Lisan", "Laporan Proyek", "Presentasi")
+    )
+  )
+
+p_box_all <- ggplot(df_box_all, aes(x = Variabel, y = Skor)) +
+  geom_boxplot(
+    fill = "#5dade2",
+    width = 0.45,
+    alpha = 0.85,
+    outlier.color = "#d9534f",
+    outlier.size = 2.5
+  ) +
+  labs(
+    title = "Box Plot Sebaran & Pencilan Komponen Penilaian",
+    x = "Komponen Penilaian",
+    y = "Skor"
+  ) +
+  theme_minimal(base_size = 12) +
+  theme(plot.title = element_text(face = "bold"))
+
+print(p_box_all)
+ggsave("box_gabungan_4var.png", plot = p_box_all, width = 7.5, height = 4.5, dpi = 300)
+
+# 5b. Visualisasi Terpisah per Variabel: Histogram dan Scatter Plot
+for (v in vars_4) {
+  p_hist_v <- ggplot(df_clean, aes(x = .data[[v]])) +
+    geom_histogram(bins = 15, fill = "#2b5c8f", color = "white", alpha = 0.88) +
+    labs(
+      title = paste("Histogram Skor", v, paste0("(n = ", nrow(df_clean), ")")),
+      x = paste("Skor", v),
+      y = "Frekuensi Mahasiswa"
+    ) +
+    theme_minimal(base_size = 12) +
+    theme(plot.title = element_text(face = "bold"))
+  
+  p_scat_v <- ggplot(df_clean, aes(x = .data[[v]], y = Nilai_Akhir)) +
+    geom_point(color = "#2b5c8f", alpha = 0.7, size = 2.3) +
+    geom_smooth(method = "lm", color = "#d9534f", se = TRUE, linewidth = 1) +
+    labs(
+      title = paste("Scatter Plot", v, "vs Nilai Akhir"),
+      x = paste("Skor", v),
+      y = "Nilai Akhir"
+    ) +
+    theme_minimal(base_size = 12) +
+    theme(plot.title = element_text(face = "bold"))
+  
+  print(p_hist_v)
+  print(p_scat_v)
+  
+  ggsave(paste0("hist_", v, ".png"), plot = p_hist_v, width = 6, height = 4.2, dpi = 300)
+  ggsave(paste0("scat_", v, ".png"), plot = p_scat_v, width = 6, height = 4.2, dpi = 300)
+}
+```
+
+```{r}
+# 6. Visualisasi Terpisah untuk RESIDUAL
+df_res_plot <- tibble(
+  fitted   = fitted(model_4),
+  residual = resid(model_4),
+  urutan   = seq_along(resid(model_4))
+)
+
+p_res_hist <- ggplot(df_res_plot, aes(x = residual)) +
+  geom_histogram(bins = 15, fill = "#2b5c8f", color = "white", alpha = 0.88) +
+  labs(
+    title = "Histogram Residual Model (4 Variabel)",
+    subtitle = sprintf("Shapiro-Wilk p = %.4f (Normal)", sw_4$p.value),
+    x = "Residual (e = Y - Ŷ)",
+    y = "Frekuensi"
+  ) +
+  theme_minimal(base_size = 12) +
+  theme(plot.title = element_text(face = "bold"))
+
+p_res_box <- ggplot(df_res_plot, aes(x = "", y = residual)) +
+  geom_boxplot(fill = "#5dade2", width = 0.35, alpha = 0.85,
+               outlier.color = "#d9534f", outlier.size = 2.5) +
+  labs(
+    title = "Box Plot Sebaran Residual Model",
+    x = "Residual (e)",
+    y = "Nilai Residual"
+  ) +
+  theme_minimal(base_size = 12) +
+  theme(plot.title = element_text(face = "bold"))
+
+p_res_scatter <- ggplot(df_res_plot, aes(x = fitted, y = residual)) +
+  geom_point(color = "#2b5c8f", alpha = 0.7, size = 2.3) +
+  geom_hline(yintercept = 0, linetype = "dashed", color = "#d9534f", linewidth = 1) +
+  labs(
+    title = "Scatter Plot Residual vs Nilai Prediksi (Ŷ)",
+    subtitle = sprintf("Breusch-Pagan p = %.4f (Homoskedastis)", bp_4$p.value),
+    x = "Nilai Prediksi (Ŷ)",
+    y = "Residual (e = Y - Ŷ)"
+  ) +
+  theme_minimal(base_size = 12) +
+  theme(plot.title = element_text(face = "bold"))
+
+p_res_order <- ggplot(df_res_plot, aes(x = urutan, y = residual)) +
+  geom_point(color = "#1f8a70", alpha = 0.7, size = 2.2) +
+  geom_line(color = "#1f8a70", alpha = 0.4) +
+  geom_hline(yintercept = 0, linetype = "dashed", color = "#d9534f", linewidth = 1) +
+  labs(
+    title = "Scatter Plot Residual vs Urutan Data",
+    subtitle = sprintf("Durbin-Watson = %.4f (Independen)", as.numeric(dw_4$statistic)),
+    x = "Urutan Observasi",
+    y = "Residual (e = Y - Ŷ)"
+  ) +
+  theme_minimal(base_size = 12) +
+  theme(plot.title = element_text(face = "bold"))
+
+print(p_res_hist)
+print(p_res_box)
+print(p_res_scatter)
+print(p_res_order)
+
+ggsave("res_histogram.png",      plot = p_res_hist,    width = 6.0, height = 4.2, dpi = 300)
+ggsave("res_boxplot.png",        plot = p_res_box,     width = 4.5, height = 4.5, dpi = 300)
+ggsave("res_scatter_fitted.png", plot = p_res_scatter, width = 6.5, height = 4.2, dpi = 300)
+ggsave("res_scatter_urutan.png", plot = p_res_order,   width = 6.5, height = 4.2, dpi = 300)
+```
