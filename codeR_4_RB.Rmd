@@ -1,0 +1,217 @@
+---
+title: "Tubes"
+author: "Kelompok 4 RB"
+date: "2026-12-09"
+output: pdf_document
+---
+
+```{r}
+# 1. Load Library
+library(ggplot2)
+library(lmtest)
+library(stringr)
+
+# 2. Membaca Dataset (gunakan read.csv bawaan R agar tidak perlu library readr)
+df <- read.csv("C:/Users/USER/Downloads/DatasetClean.xlsx - Data Bersih (1).csv")
+
+# Pastikan kolom sesuai (cek dulu dengan names(df))
+names(df)
+ipk_raw <- df[[2]]
+jam_raw <- df[[3]]
+
+# 3. Pembersihan Data (Data Cleaning)
+ipk_clean <- gsub(",", ".", ipk_raw)
+ipk_clean <- gsub("\\s+", "", ipk_clean)
+ipk_num <- suppressWarnings(as.numeric(str_extract(ipk_clean, "\\d+\\.?\\d*")))
+ipk_num[ipk_num <= 0 | ipk_num > 4.0] <- NA
+
+bersihkan_jam <- function(x) {
+  x <- tolower(gsub(",", ".", as.character(x)))
+  x <- gsub("[–—]", "-", x) # samakan semua jenis tanda strip
+  
+  if (grepl("menit", x)) {
+    angka <- as.numeric(str_extract(x, "\\d+\\.?\\d*"))
+    jam <- angka / 60
+  } else {
+    angka_semua <- as.numeric(unlist(str_extract_all(x, "\\d+\\.?\\d*")))
+    if (length(angka_semua) == 2 && grepl("-", x)) {
+      jam <- mean(angka_semua)
+    } else if (length(angka_semua) >= 1) {
+      jam <- angka_semua[1]
+    } else {
+      return(NA)
+    }
+  }
+  
+  # Konversi jika masih dalam satuan per hari
+  if (grepl("hari", x)) {
+    jam <- jam * 7
+  }
+  return(jam)
+}
+
+jam_num <- sapply(jam_raw, bersihkan_jam)
+
+data_bersih <- na.omit(data.frame(
+  Jam_Belajar = jam_num,
+  IPK = ipk_num
+))
+
+cat("Jumlah observasi bersih (n):", nrow(data_bersih), "\n\n")
+
+
+cat("STATISTIKA DESKRIPTIF\n")
+print(summary(data_bersih))
+cat("SD Jam Belajar:", round(sd(data_bersih$Jam_Belajar), 4), "\n")
+cat("SD IPK        :", round(sd(data_bersih$IPK), 4), "\n\n")
+
+
+# 5. ANALISIS KORELASI, REGRESI & UJI SIGNIFIKANSI
+model <- lm(IPK ~ Jam_Belajar, data = data_bersih)
+cat("RINGKASAN REGRESI SEDERHANA & UJI SIGNIFIKANSI\n")
+print(summary(model))
+
+korelasi <- cor.test(data_bersih$Jam_Belajar, data_bersih$IPK, method = "pearson")
+cat("\nKORELASI PEARSON\n")
+print(korelasi)
+
+# 6. UJI ASUMSI KLASIK OLS
+
+#EVALUASI OUTLIER & TITIK BERPENGARUH (COOK'S DISTANCE)
+cooks_d <- cooks.distance(model)
+cat("\n1. EVALUASI TITIK BERPENGARUH (COOK'S DISTANCE)\n")
+cat("Max Cook's Distance :", round(max(cooks_d), 4), "\n")
+cat("Jumlah Cook's D > 1 :", sum(cooks_d > 1), "\n")
+cat("Jumlah Cook's D > 4/n:", sum(cooks_d > (4 / nrow(data_bersih))), "\n")
+
+# Analisis Sensitivitas: Mengeluarkan data ekstrem (0 jam dan > 70 jam)
+data_sens <- subset(data_bersih, Jam_Belajar > 0 & Jam_Belajar <= 70)
+model_sens <- lm(IPK ~ Jam_Belajar, data = data_sens)
+
+cat("\nANALISIS SENSITIVITAS (Tanpa 0 jam & >70 jam, n =", nrow(data_sens), ")\n")
+print(summary(model_sens)$coefficients)
+
+cat("\n2. UJI HOMOSKEDASTISITAS (BREUSCH-PAGAN)\n")
+print(bptest(model))
+
+cat("\n3. UJI NORMALITAS RESIDUAL (SHAPIRO-WILK)\n")
+print(shapiro.test(residuals(model)))
+
+# 7. VISUALISASI UNTUK POSTER
+# Chart 1: Scatter Plot & Garis Regresi
+p1 <- ggplot(data_bersih, aes(x = Jam_Belajar, y = IPK)) +
+  geom_point(color = "#3498db", alpha = 0.7, size = 2) +
+  geom_smooth(method = "lm", color = "#e74c3c", fill = "#f5b7b1", se = TRUE) +
+  labs(title = "Hubungan Jam Belajar per Minggu dan IPK",
+       x = "Jam Belajar per Minggu (Jam)", y = "IPK") +
+  theme_minimal(base_size = 12) +
+  theme(plot.title = element_text(hjust = 0.5, face = "bold"))
+print(p1)
+
+# Chart 2: Residuals vs Fitted (Uji Visual Homoskedastisitas)
+df_diag <- data.frame(fitted = fitted(model), resid = residuals(model))
+p2 <- ggplot(df_diag, aes(x = fitted, y = resid)) +
+  geom_point(color = "#2980b9", alpha = 0.7, size = 2) +
+  geom_hline(yintercept = 0, color = "#e74c3c", linewidth = 1) +
+  labs(title = "Residuals vs Fitted (Homoskedastisitas)",
+       x = "Nilai Prediksi (Fitted Values)", y = "Residual") +
+  theme_minimal(base_size = 12) +
+  theme(plot.title = element_text(hjust = 0.5, face = "bold"))
+print(p2)
+
+# Chart 3: Normal Q-Q Plot Residual
+p3 <- ggplot(df_diag, aes(sample = resid)) +
+  stat_qq(color = "#2980b9", alpha = 0.7, size = 2) +
+  stat_qq_line(color = "#e74c3c", linewidth = 1) +
+  labs(title = "Normal Q-Q Plot Residual",
+       x = "Theoretical Quantiles", y = "Sample Quantiles") +
+  theme_minimal(base_size = 12) +
+  theme(plot.title = element_text(hjust = 0.5, face = "bold"))
+print(p3)
+
+# Chart 4: Histogram & Kurva Densitas Residual
+p4 <- ggplot(df_diag, aes(x = resid)) +
+  geom_histogram(aes(y = after_stat(density)), bins = 25,
+                 fill = "#5dade2", color = "white", alpha = 0.8) +
+  geom_density(color = "#1b4f72", linewidth = 1) +
+  labs(title = "Distribusi Residual", x = "Residual", y = "Density") +
+  theme_minimal(base_size = 12) +
+  theme(plot.title = element_text(hjust = 0.5, face = "bold"))
+print(p4)
+```
+
+```{r}
+tabel_deskriptif <- data.frame(
+  Variabel = c("Jam Belajar per Minggu", "IPK"),
+  Min = round(c(min(data_bersih$Jam_Belajar), min(data_bersih$IPK)), 4),
+  Median = round(c(median(data_bersih$Jam_Belajar), median(data_bersih$IPK)), 4),
+  Mean = round(c(mean(data_bersih$Jam_Belajar), mean(data_bersih$IPK)), 4),
+  Max = round(c(max(data_bersih$Jam_Belajar), max(data_bersih$IPK)), 4),
+  Varians = round(c(var(data_bersih$Jam_Belajar), var(data_bersih$IPK)), 4),
+  SD = round(c(sd(data_bersih$Jam_Belajar), sd(data_bersih$IPK)), 4)
+)
+
+model <- lm(IPK ~ Jam_Belajar, data = data_bersih)
+coef_reg <- summary(model)$coefficients
+
+tabel_regresi <- data.frame(
+  Variabel = c("Intercept", "Jam Belajar per Minggu"),
+  Coefficients = round(coef_reg[, 1], 6),
+  `Standard Error` = round(coef_reg[, 2], 6),
+  `t Stat` = round(coef_reg[, 3], 5),
+  `P-value` = round(coef_reg[, 4], 5),
+  check.names = FALSE
+)
+
+tema_oranye <- ttheme_default(
+  padding = unit(c(10, 8), "mm"),
+  core = list(
+    fg_params = list(col = "#3d1c04", fontsize = 11, fontface = "plain"),
+    bg_params = list(
+      fill = c("#FFE0B2", "#FFF3E0"), 
+      col = "white", lwd = 3          
+    )
+  ),
+  colhead = list(
+    fg_params = list(col = "#E65100", fontsize = 11, fontface = "italic"),
+    bg_params = list(
+      fill = "#FFCC80",                 
+      col = "white", lwd = 3
+    )
+  )
+)
+
+g_deskriptif <- tableGrob(tabel_deskriptif, rows = NULL, theme = tema_oranye)
+g_regresi <- tableGrob(tabel_regresi, rows = NULL, theme = tema_oranye)
+
+
+g_deskriptif$grobs[grep("core-fg", g_deskriptif$layout$name)][1:2] <- lapply(
+  g_deskriptif$grobs[grep("core-fg", g_deskriptif$layout$name)][1:2],
+  function(x) { x$hjust <- 0; x$x <- unit(0.08, "npc"); x }
+)
+g_regresi$grobs[grep("core-fg", g_regresi$layout$name)][1:2] <- lapply(
+  g_regresi$grobs[grep("core-fg", g_regresi$layout$name)][1:2],
+  function(x) { x$hjust <- 0; x$x <- unit(0.08, "npc"); x }
+)
+
+
+grid.newpage(); grid.draw(g_deskriptif)
+grid.newpage(); grid.draw(g_regresi)
+
+
+png("Tabel_Statistika_Deskriptif.png", width = 2600, height = 650, res = 300, bg = "transparent")
+grid.draw(g_deskriptif)
+dev.off()
+
+png("Tabel_Regresi_Sederhana.png", width = 2400, height = 650, res = 300, bg = "transparent")
+grid.draw(g_regresi)
+dev.off()
+
+cat("Tabel berhasil disimpan sebagai 'Tabel_Statistika_Deskriptif.png' dan 'Tabel_Regresi_Sederhana.png'\n")
+
+korelasi <- cor.test(data_bersih$Jam_Belajar, data_bersih$IPK, method = "pearson")
+print(korelasi)
+cat("Mean Residual:", mean(residuals(model)), "\n")
+print(bptest(model))
+print(shapiro.test(residuals(model)))
+```
