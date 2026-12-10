@@ -112,9 +112,10 @@ $$\widehat{\text{IPK}} = 3{,}389496 + 0{,}000186 \times \text{Jam\_Belajar}$$
 .
 ├── README.md
 ├── codeR_4_RB.Rmd
+├── Dataset Tugas Besar ADS - Karakteristik Mahasiswa.csv
 ├── Dataset_Cleaned_IPK_JamBelajar.csv
 └── Poster_ADS_4_RB_2026.png
-```[cite: 21, 23, 31]
+```
 
 ---
 
