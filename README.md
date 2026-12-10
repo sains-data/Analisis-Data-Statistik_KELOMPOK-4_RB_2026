@@ -1,7 +1,7 @@
 # Analisis Data Statistik_Kelompok 4_RB_2026
 Tugas Besar ADS Kelompok 4 Kelas RB 2026
 
-# Apakah Jam Belajar Menentukan IPK? Kajian Regresi Linier Sederhana, Korelasi Pearson, dan Uji Asumsi Klasik pada Mahasiswa
+# Apakah Jam Belajar Menentukan IPK? Kajian Regresi Linier Sederhana, Korelasi Pearson, dan Uji Asumsi Klasik pada Hubungan Jam Belajar Mingguan dan IPK Mahasiswa
 
 Tugas Besar Analisis Data Statistika (ADS): eksplorasi statistika deskriptif, analisis **Korelasi Pearson**, pemodelan **Regresi Linier Sederhana (OLS)**, uji signifikansi parameter (uji $t$ dan uji $F$), serta uji diagnostik asumsi klasik residual menggunakan bahasa R pada studi kasus hubungan jam belajar mingguan dan IPK mahasiswa ($n = 357$ mahasiswa).
 
