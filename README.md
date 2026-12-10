@@ -1,104 +1,107 @@
-# Aalisis Data Statistik_Kelompok 4_RB_2026
+# Analisis Data Statistik_Kelompok 4_RB_2026
 Tugas Besar ADS Kelompok 4 Kelas RB 2026
 
-# Identifikasi Komponen Evaluasi Determinan Nilai Akhir Mahasiswa ADS
+# Apakah Jam Belajar Menentukan IPK? Kajian Regresi Linier Sederhana, Korelasi Pearson, dan Uji Asumsi Klasik pada Mahasiswa
 
-Tugas Besar Analisis Data Statistika (ADS): eksplorasi deskriptif, pemodelan **Regresi Linear Berganda (OLS)**, dan uji diagnostik residual menggunakan bahasa R untuk mengidentifikasi komponen evaluasi determinan `Nilai Akhir` pada studi kasus $n = 125$ mahasiswa.
-
----
-
-## Latar Belakang
-
-Penilaian mata kuliah Analisis Data Statistika (ADS) terdiri dari delapan komponen evaluasi yang mencakup aspek teori, praktik, tugas individu, dan kerja kelompok. Diperlukan analisis statistik untuk mengidentifikasi faktor penentu `Nilai Akhir` mahasiswa berdasarkan empat komponen evaluasi terpilih (`Praktik`, `Tes Lisan`, `Laporan Proyek`, dan `Presentasi`).
-
-**Rumusan Masalah:**
-- Bagaimana pengaruh dan hubungan keempat komponen evaluasi terpilih terhadap Nilai Akhir mahasiswa ADS?
-- Komponen evaluasi manakah yang paling berpengaruh dominan terhadap Nilai Akhir?
-- Seberapa besar kemampuan model regresi linear berganda dalam menjelaskan variasi Nilai Akhir mahasiswa ADS?
-
-**Tujuan Penelitian:**
-1. Menganalisis pengaruh simultan dan parsial keempat komponen evaluasi terpilih terhadap Nilai Akhir mahasiswa ADS.
-2. Mengidentifikasi komponen evaluasi yang paling dominan dalam memengaruhi Nilai Akhir.
-3. Membentuk model regresi linear berganda dan mengevaluasi kemampuannya ($R^2$) dalam memprediksi Nilai Akhir.
+Tugas Besar Analisis Data Statistika (ADS): eksplorasi statistika deskriptif, analisis **Korelasi Pearson**, pemodelan **Regresi Linier Sederhana (OLS)**, uji signifikansi parameter (uji $t$ dan uji $F$), serta uji diagnostik asumsi klasik residual menggunakan bahasa R pada studi kasus hubungan jam belajar mingguan dan IPK mahasiswa ($n = 357$ mahasiswa).
 
 ---
 
-## Dataset
+## Latar Belakang & Tujuan Penelitian
 
-Dataset yang digunakan adalah `Dataset Tugas Besar ADS - Nilai ADS Lengkap.csv` yang memuat catatan penilaian untuk **125 mahasiswa** ($n = 125$).
+### Latar Belakang
+Durasi belajar mingguan yang panjang sering diasumsikan selalu berbanding lurus dengan pencapaian Indeks Prestasi Kumulatif (IPK) yang tinggi. Namun, capaian akademik mahasiswa juga dipengaruhi oleh efektivitas metode belajar, manajemen waktu, pemahaman materi, serta faktor non-durasi lainnya. Oleh karena itu, diperlukan pengujian empiris berbasis data untuk membuktikan seberapa besar dan signifikan pengaruh jam belajar terhadap IPK.
+
+### Tujuan Penelitian
+1. Mendeskripsikan karakteristik distribusi jam belajar mingguan dan IPK mahasiswa melalui statistika deskriptif.
+2. Mengukur arah dan kekuatan hubungan linier antara jam belajar per minggu dan IPK menggunakan korelasi Pearson.
+3. Mengestimasi persamaan model regresi linier sederhana menggunakan metode *Ordinary Least Squares* (OLS).
+4. Menguji signifikansi parameter model secara parsial (uji $t$) dan simultan (uji $F$).
+5. Mengevaluasi kelayakan model melalui pengujian asumsi klasik OLS (ekspektasi error, homoskedastisitas Breusch-Pagan, dan normalitas residual Shapiro-Wilk).
+
+---
+
+## Dataset & Variabel
+
+Dataset yang digunakan adalah `Dataset_Cleaned_IPK_JamBelajar - Dataset_Cleaned_IPK_JamBelajar.csv` yang memuat catatan penilaian untuk **357 mahasiswa** ($n = 357$ bersih).
 
 | Nama File | Keterangan |
 | :--- | :--- |
-| `Dataset Tugas Besar ADS - Nilai ADS Lengkap.csv` | Dataset utama berisi nilai komponen evaluasi dan Nilai Akhir ($n = 125$) |
+| `Dataset_Cleaned_IPK_JamBelajar - Dataset_Cleaned_IPK_JamBelajar.csv` | Dataset utama berisi data jam belajar mingguan dan IPK ($n = 357$ bersih) |
+| `code_rb_4.Rmd` | Skrip analisis statistik, pembuatan tabel, dan visualisasi di R Markdown |
 | `Poster_ADS_4_RB_2026.png` | Poster visualisasi dan ringkasan hasil analisis Tugas Besar ADS |
-| `codeR_4_RB.Rmd` | Skrip analisis statistik dan visualisasi di R Markdown |
 
 **Variabel Utama yang Dianalisis:**
 
-| Variabel | Keterangan Komponen Penilaian | Peran dalam Analisis |
+| Variabel | Keterangan | Peran dalam Analisis |
 | :--- | :--- | :--- |
-| `Praktik` ($X_1$) | Observasi (Praktik) | Prediktor (variabel bebas) |
-| `Tes_Lisan` ($X_2$) | Tes Lisan (Tugas Kelompok) | Prediktor (variabel bebas) |
-| `Laporan_Proyek` ($X_3$) | Laporan Hasil Proyek | Prediktor (variabel bebas) |
-| `Presentasi` ($X_4$) | Unjuk Kerja (Presentasi) | Prediktor (variabel bebas) |
-| `Nilai_Akhir` ($Y$) | Nilai Akhir Mahasiswa ADS | Respons (variabel terikat) |
-
-*(Catatan: Kolom identitas `NIM` dan `Nama` dihapus pada tahap pembersihan data).*
+| `Jam_Belajar` ($X$) | Rata-rata jam belajar per minggu (hasil standarisasi satuan menit, rentang nilai, dan harian ke jam/minggu) | Prediktor (variabel bebas) |
+| `IPK` ($Y$) | Indeks Prestasi Kumulatif mahasiswa pada rentang valid $0 < \text{IPK} \le 4{,}00$ | Respons (variabel terikat) |
 
 ---
 
-## Metodologi
+## Metodologi Penelitian
 
-1. **Pembersihan Data:** Menghapus kolom identitas (`NIM`, `Nama`), menyeragamkan nama variabel, dan menyiapkan empat komponen evaluasi terpilih.
-2. **Statistika Deskriptif:** Menghitung ukuran pemusatan dan penyebaran ($n$, Mean, Median, Min, Max, dan Varians) serta membuat *box plot* gabungan sebaran dan pencilan komponen penilaian.
-3. **Pemodelan Regresi Linear Berganda (OLS):** Memodelkan keempat komponen evaluasi secara simultan terhadap `Nilai_Akhir`:
-   $$\hat{Y} = \beta_0 + \beta_1 X_1 + \beta_2 X_2 + \beta_3 X_3 + \beta_4 X_4$$
-4. **Uji Signifikansi & Diagnostik Residual:** Melakukan uji simultan (ANOVA / uji $F$), uji parsial (uji $t$) pada $\alpha = 0,05$, serta uji asumsi residual (Shapiro-Wilk untuk normalitas, Breusch-Pagan untuk homoskedastisitas, dan Durbin-Watson untuk independensi) beserta visualisasi `ggplot2`.
+1. **Pembersihan & Standarisasi Data:** Menyaring nilai IPK pada rentang $0 < \text{IPK} \le 4{,}00$, menyeragamkan tanda desimal dan rentang strip, mengonversi satuan menit ke jam (`/ 60`) serta satuan harian ke mingguan (`* 7`), lalu menghapus baris `NA` hingga diperoleh $n = 357$ observasi bersih.
+2. **Statistika Deskriptif:** Menghitung ukuran pemusatan dan penyebaran data (`Min`, `Q1`, `Median`, `Mean`, `Q3`, `Max`, `Varians`, dan `SD`):
+   - Rata-rata sampel: $\bar{X} = \frac{\sum X_i}{n}$
+   - Varians sampel: $s^2 = \frac{\sum (X_i - \bar{X})^2}{n - 1}$
+   - Standar deviasi sampel: $s = \sqrt{s^2}$
+3. **Korelasi Pearson:** Mengukur arah dan keeratan hubungan linier antara jam belajar mingguan dan IPK:
+   - Koefisien korelasi Pearson: $r = \frac{\sum (X_i - \bar{X})(Y_i - \bar{Y})}{\sqrt{\sum (X_i - \bar{X})^2 \sum (Y_i - \bar{Y})^2}}$
+   - Statistik uji $t$ korelasi ($df = n - 2$): $t_{\text{hitung}} = \frac{r \sqrt{n - 2}}{\sqrt{1 - r^2}}$
+4. **Pemodelan Regresi Linier Sederhana (OLS):** Mengestimasi persamaan model regresi linier sederhana:
+   - Persamaan model: $Y_i = \beta_0 + \beta_1 X_i + e_i$ dan $\hat{Y}_i = b_0 + b_1 X_i$
+   - Estimator *slope* & intersep: $b_1 = \frac{\sum (X_i - \bar{X})(Y_i - \bar{Y})}{\sum (X_i - \bar{X})^2}$ dan $b_0 = \bar{Y} - b_1 \bar{X}$
+5. **Uji Signifikansi Parameter ($\alpha = 0{,}05$):** Melakukan uji parsial (uji $t$ untuk intersep dan *slope*) serta uji simultan (uji $F$ untuk kelayakan model secara keseluruhan).
+6. **Uji Asumsi Klasik OLS:** Mengevaluasi ekspektasi nilai error $E(e) = 0$, uji homoskedastisitas Breusch-Pagan (`bptest`), dan uji normalitas residual Shapiro-Wilk (`shapiro.test`), dilengkapi plot diagnostik `ggplot2` (*scatter plot* regresi, *Residuals vs Fitted*, *Normal Q-Q Plot*, dan histogram densitas residual).
 
 ---
 
 ## Hasil Utama
 
-### 1. Statistika Deskriptif ($n = 125$)
+### 1. Statistika Deskriptif ($n = 357$)
 
-| Variabel | $n$ | Mean | Median | Min | Max | Varians |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| Praktik ($X_1$) | 125 | 88,512 | 89,00 | 0 | 95,0 | 81,962 |
-| Tes Lisan ($X_2$) | 125 | 69,600 | 75,00 | 0 | 75,0 | 378,871 |
-| Laporan Proyek ($X_3$) | 125 | 77,256 | 73,00 | 0 | 94,0 | 115,982 |
-| Presentasi ($X_4$) | 125 | 72,496 | 74,00 | 0 | 75,0 | 46,010 |
-| Nilai Akhir ($Y$) | 125 | 63,410 | 65,35 | 15 | 81,1 | 89,806 |
+| Variabel | $n$ | Min | Q1 | Median | Mean | Q3 | Max | Varians | SD |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| Jam Belajar (jam/minggu) | 357 | 0,0000 | 3,5000 | 7,0000 | 13,5581 | 17,0000 | 96,0000 | 258,3444 | 16,0731 |
+| IPK | 357 | 1,4000 | 3,1600 | 3,4000 | 3,3920 | 3,6700 | 4,0000 | 0,1416 | 0,3763 |
 
-### 2. Hasil Estimasi Regresi Linear Berganda & Uji Hipotesis ($\alpha = 0,05$)
+- **Jam Belajar per Minggu:** Memiliki keragaman sangat tinggi (`Varians` $= 258{,}3444$; `SD` $= 16{,}0731$) dan menceng ke kanan (*right-skewed*), ditunjukkan oleh `Mean` ($13{,}5581$) yang jauh di atas `Median` ($7{,}0000$) serta nilai maksimum $96{,}0000$ jam/minggu.
+- **IPK:** Cenderung terpusat pada kategori prestasi baik hingga sangat baik dengan sebaran sempit (`Varians` $= 0{,}1416$; `SD` $= 0{,}3763$), `Mean` ($3{,}3920$) dan `Median` ($3{,}4000$) yang berdekatan, serta rentang interkuartil (`Q1`–`Q3`) $3{,}1600$ hingga $3{,}6700$.
 
-Persamaan regresi yang terbentuk:
-$$\hat{Y} = -2,0548 + 0,3816 X_1 + 0,2351 X_2 - 0,1982 X_3 + 0,4226 X_4$$
+### 2. Korelasi Pearson
 
-| Variabel | Koefisien ($\hat{\beta}$) | Std. Error | $t_{\text{hitung}}$ | $p\text{-value}$ | Keputusan ($\alpha = 0,05$) |
+- **Koefisien Korelasi ($r$):** $0{,}007941$ ($\approx 0{,}0079$), 95% CI $[-0{,}0959;\ 0{,}1116]$.
+- **Statistik Uji $t$ Korelasi:** $t = 0{,}1496$ ($df = 355$, $p\text{-value} = 0{,}8811$).
+- **Keputusan ($\alpha = 0{,}05$):** Gagal tolak $H_0$ ($p = 0{,}8811 > 0{,}05$) — terdapat hubungan linier positif yang sangat lemah (mendekati nol) dan tidak signifikan secara statistik.
+
+### 3. Estimasi Regresi Linier Sederhana (OLS) & Uji Signifikansi ($\alpha = 0{,}05$)
+
+Persamaan model regresi terestimasi:
+$$\widehat{\text{IPK}} = 3{,}389496 + 0{,}000186 \times \text{Jam\_Belajar}$$
+
+| Parameter | Koefisien | Std. Error | $t_{\text{hitung}}$ | $p\text{-value}$ | Keputusan ($\alpha = 0{,}05$) |
 | :--- | :---: | :---: | :---: | :---: | :--- |
-| Intersep ($\hat{\beta}_0$) | -2,0548 | 6,8071 | -0,302 | 0,7633 | Tidak Signifikan (Gagal Tolak $H_0$) |
-| Praktik ($X_1$) | 0,3816 | 0,1195 | 3,194 | 0,0018 | Signifikan (Tolak $H_0$) |
-| Tes Lisan ($X_2$) | 0,2351 | 0,0307 | 7,653 | $5,47 \times 10^{-12}$ | Signifikan (Tolak $H_0$) |
-| Laporan Proyek ($X_3$) | -0,1982 | 0,0895 | -2,214 | 0,0287 | Signifikan (Tolak $H_0$) |
-| Presentasi ($X_4$) | 0,4226 | 0,2135 | 1,979 | 0,0501 | Tidak Signifikan (Gagal Tolak $H_0$) |
+| Intersep ($\beta_0$) | 3,389496 | 0,026110 | 129,81828 | $< 2 \times 10^{-16}$ | Signifikan (Tolak $H_0$) |
+| Jam Belajar per Minggu ($\beta_1$) | 0,000186 | 0,001243 | 0,14962 | 0,88115 | Tidak Signifikan (Gagal Tolak $H_0$) |
 
-- **Uji Serentak (ANOVA):** $F = 35,610$ ($p = 1,36 \times 10^{-19} < 0,05$) — **Tolak $H_0$**, keempat komponen evaluasi berpengaruh signifikan secara simultan terhadap `Nilai_Akhir`.
-- **Koefisien Determinasi:** $R^2 = 54,28\%$ dan **Adjusted $R^2 = 52,75\%$**.
+- **Uji Simultan (Uji $F$):** $F = 0{,}02239$ ($df_1 = 1$, $df_2 = 355$, $p\text{-value} = 0{,}8811 > 0{,}05$) — model secara simultan tidak signifikan memprediksi `IPK`.
+- **Kebaikan Model:** $R^2 = 0{,}000063$ ($0{,}0063\%$), $\text{Adjusted } R^2 = -0{,}002754$, dan $\text{RSE} = 0{,}3769$ ($df = 355$).
 
-### 3. Uji Asumsi Residual ($\alpha = 0,05$)
+### 4. Uji Asumsi Klasik OLS ($\alpha = 0{,}05$)
 
-- **Normalitas (Shapiro-Wilk):** $p = 0,2660 > 0,05$ — **Gagal Tolak $H_0$** (residual berdistribusi normal).
-- **Homoskedastisitas (Breusch-Pagan):** $p = 0,0931 > 0,05$ — **Gagal Tolak $H_0$** (varians residual konstan / homoskedastis).
-- **Independensi (Durbin-Watson):** statistik $DW = 2,0477$ — tidak terdapat indikasi autokorelasi kuat (residual independen).
+- **Ekspektasi Nilai Error $E(e) = 0$:** `Mean Residual` $= -2{,}66 \times 10^{-15}$ — asumsi terpenuhi (tidak ada bias rata-rata sistematis).
+- **Homoskedastisitas (Breusch-Pagan):** $BP = 2{,}4318$ ($df = 1$, $p\text{-value} = 0{,}1189 > 0{,}05$) — gagal tolak $H_0$, varians error konstan (homoskedastik).
+- **Normalitas Residual (Shapiro-Wilk):** $W = 0{,}9672$ ($p\text{-value} = 3{,}35 \times 10^{-7} < 0{,}05$) — tolak $H_0$, terdapat penyimpangan ekor kiri (*left-tail deviation*), namun karena ukuran sampel besar ($n = 357 > 30$), *Central Limit Theorem* menjaga keandalan inferensi.
 
 ---
 
 ## Kesimpulan & Rekomendasi
 
-- **Pengaruh Simultan & Parsial:** Keempat komponen evaluasi berpengaruh signifikan secara simultan terhadap Nilai Akhir ($p = 1,36 \times 10^{-19}$); secara parsial **Praktik** dan **Tes Lisan** berpengaruh positif signifikan, **Laporan Proyek** negatif signifikan, sedangkan **Presentasi** tidak signifikan ($p = 0,0501$).
-- **Determinan Dominan:** **Tes Lisan** menjadi komponen paling dominan ($t = 7,653$; $p = 5,47 \times 10^{-12}$), diikuti **Praktik** ($\hat{\beta} = 0,3816$).
-- **Kualitas Model:** Model regresi memenuhi seluruh asumsi klasik (normal, homoskedastis, independen) dan mampu menjelaskan **54,28%** variasi Nilai Akhir ($R^2 = 54,28\%$; Adj. $R^2 = 52,75\%$).
-- **Rekomendasi:** Penguatan persiapan UAS, pemantauan kedisiplinan pengumpulan tugas individu, serta evaluasi rubrik penilaian agar selaras dengan capaian akhir mahasiswa.
+- **Pengaruh & Korelasi:** Tidak terdapat hubungan linier maupun pengaruh signifikan secara statistik antara durasi jam belajar mingguan dan IPK mahasiswa ($r = 0{,}0079$; $b_1 = 0{,}000186$; uji $t$ dan uji $F$ dengan $p = 0{,}8811 > 0{,}05$; $R^2 = 0{,}0063\%$).
+- **Kelayakan Asumsi Klasik:** Asumsi ekspektasi error nol dan homoskedastisitas Breusch-Pagan ($p = 0{,}1189$) terpenuhi, sedangkan ketidaknormalan residual Shapiro-Wilk ($p = 3{,}35 \times 10^{-7}$) teratasi oleh ukuran sampel besar ($n = 357$) melalui *Central Limit Theorem*.
+- **Implikasi & Rekomendasi:** Kuantitas jam belajar mingguan saja tidak cukup menentukan capaian IPK; efektivitas metode belajar, manajemen waktu, pemahaman konsep, dan kualitas proses belajar berperan jauh lebih penting.
 
 ---
 
@@ -107,8 +110,8 @@ $$\hat{Y} = -2,0548 + 0,3816 X_1 + 0,2351 X_2 - 0,1982 X_3 + 0,4226 X_4$$
 ```text
 .
 ├── README.md
-├── codeR_4_RB.Rmd
-├── Dataset Tugas Besar ADS - Nilai ADS Lengkap.csv
+├── code_rb_4.Rmd
+├── Dataset_Cleaned_IPK_JamBelajar - Dataset_Cleaned_IPK_JamBelajar.csv
 └── Poster_ADS_4_RB_2026.png
 ```
 
@@ -123,22 +126,22 @@ $$\hat{Y} = -2,0548 + 0,3816 X_1 + 0,2351 X_2 - 0,1982 X_3 + 0,4226 X_4$$
 - Instal paket R yang diperlukan:
 
 ```r
-install.packages(c("readr", "readxl", "dplyr", "tidyr", "lmtest", "ggplot2", "tibble", "gridExtra", "rmarkdown"))
+install.packages(c("ggplot2", "lmtest", "stringr", "gridExtra", "rmarkdown"))
 ```
 
 ### Langkah Menjalankan
 
 1. Clone repositori ini:
 ```bash
-git clone [https://github.com/](https://github.com/)<username>/ADS_4_RB_2026.git
-cd ADS_4_RB_2026
+git clone [https://github.com/](https://github.com/)<username>/Analisis-Data-Statistik_Kelompok-4_RB_2026.git
+cd Analisis-Data-Statistik_Kelompok-4_RB_2026
 ```
 
-2. Buka file `codeR_4_RB.Rmd` di RStudio.
-3. Sesuaikan path file dataset pada fungsi `read_csv(...)` dengan lokasi file CSV di perangkatmu.
+2. Buka file `code_rb_4.Rmd` di RStudio.
+3. Pastikan file `Dataset_Cleaned_IPK_JamBelajar - Dataset_Cleaned_IPK_JamBelajar.csv` berada di folder kerja yang sama (atau sesuaikan *path* pada fungsi `read.csv(...)`).
 4. Klik tombol **Knit** di RStudio atau jalankan:
 ```r
-rmarkdown::render("codeR_4_RB.Rmd")
+rmarkdown::render("code_rb_4.Rmd")
 ```
 
 ---
@@ -146,9 +149,10 @@ rmarkdown::render("codeR_4_RB.Rmd")
 ## Teknologi
 
 - **R & R Markdown**
-- **tidyverse** (`dplyr`, `tidyr`, `ggplot2`, `tibble`, `readr`) — manipulasi data & visualisasi
-- **lmtest** — uji Breusch-Pagan dan Durbin-Watson
-- **gridExtra** — tata letak tabel ringkasan statistik
+- **ggplot2** — visualisasi regresi dan diagnostik residual
+- **lmtest** — uji Breusch-Pagan (`bptest`)
+- **stringr** — pembersihan dan ekstraksi teks/angka
+- **gridExtra** & **grid** — penyusunan tabel grafis
 
 ---
 
@@ -172,4 +176,4 @@ rmarkdown::render("codeR_4_RB.Rmd")
 - Dewi Indra Setiawan, S.Si., M.Si.
 
 **Mata Kuliah:** Analisis Data Statistika (ADS) — Institut Teknologi Sumatera (ITERA)
-````[cite: 1, 2, 3, 5, 15]
+````[cite: 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30]
