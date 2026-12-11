@@ -129,7 +129,7 @@ $$\widehat{\text{IPK}} = 3{,}389496 + 0{,}000186 \times \text{Jam\_Belajar}$$
 - Instal paket R yang diperlukan:
 
 ```r
-install.packages(c("ggplot2", "lmtest", "stringr", "gridExtra", "rmarkdown"))
+install.packages(c("ggplot2", "lmtest", "stringr", "gridExtra", "grid", "rmarkdown"))
 ```
 
 ### Langkah Menjalankan
@@ -177,4 +177,4 @@ rmarkdown::render("codeR_4_RB.Rmd")
 - Febri Dwi Irawati, M.Si.
 - Dewi Indra Setiawan, S.Si., M.Si.
 
-**Mata Kuliah:** Analisis Data Statistika (ADS) — Institut Teknologi Sumatera (ITERA)[cite: 21, 23, 31]
+**Mata Kuliah:** Analisis Data Statistika (ADS) — Institut Teknologi Sumatera (ITERA)
