@@ -10,6 +10,8 @@ output: pdf_document
 library(ggplot2)
 library(lmtest)
 library(stringr)
+library(gridExtra)
+library(grid)
 
 # 2. Membaca Dataset (gunakan read.csv bawaan R agar tidak perlu library readr)
 df <- read.csv("C:/Users/USER/Downloads/DatasetClean.xlsx - Data Bersih (1).csv")
